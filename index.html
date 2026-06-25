@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClimaTempo Dinâmico</title>
+    <style>
+        /* Configurações Globais e Fontes */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            transition: background 0.8s ease, color 0.8s ease;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #00c6ff, #0072ff); /* Padrão: Ensolarado/Azul */
+            color: #fff;
+            padding: 20px;
+        }
+
+        /* Container Principal */
+        .weather-container {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Seletor de Simulação */
+        .simulator {
+            margin-bottom: 25px;
+        }
+
+        .simulator label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+
+        .simulator select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255, 255, 255, 0.8);
+            color: #333;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Informações do Clima */
+        .location {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .date {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        /* Imagem/Ícone do Clima */
+        .weather-icon-box {
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .weather-icon {
+            width: 110px;
+            height: 110px;
+            object-fit: contain;
+            filter: drop-shadow(0px 4px 8px rgba(0,0,0,0.15));
+        }
+
+        .temp {
+            font-size: 4rem;
+            font-weight: 600;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .description {
+            font-size: 1.2rem;
+            text-transform: capitalize;
+            margin-bottom: 25px;
+            font-weight: 300;
+        }
+
+        /* Detalhes Técnicos (Grid) */
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 20px;
+        }
+
+        .detail-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .detail-item span {
+            display: block;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .detail-item p {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* --- PALETAS DE CORES CONFORME O CLIMA --- */
+        body.ensolarado {
+            background: linear-gradient(135deg, #ff9233, #ff5e62);
+        }
+        body.chuvoso {
+            background: linear-gradient(135deg, #4b6cb7, #182848);
+        }
+        body.nublado {
+            background: linear-gradient(135deg, #757f9a, #4a4a4a);
+        }
+        body.neve {
+            background: linear-gradient(135deg, #e6dada, #274046);
+            color: #333;
+        }
+        body.neve .weather-container {
+            background: rgba(255, 255, 255, 0.4);
+            color: #222;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        body.neve .detail-item {
+            background: rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-container">
+        
+        <div class="simulator">
+            <label for="weather-select">Simular Clima:</label>
+            <select id="weather-select" onchange="mudarClima()">
+                <option value="ensolarado">☀️ Ensolarado / Sol</option>
+                <option value="chuvoso">🌧️ Chuvoso / Tempestade</option>
+                <option value="nublado">☁️ Nublado / Névoa</option>
+                <option value="neve">❄️ Neve / Frio Extremo</option>
+            </select>
+        </div>
+
+        <div class="location" id="city">São Paulo, BR</div>
+        <div class="date" id="date">Carregando data...</div>
+
+        <div class="weather-icon-box">
+            <img id="icon" class="weather-icon" src="https://img.icons8.com/fluency/180/summer.png" alt="Ícone do Clima">
+        </div>
+
+        <div class="temp" id="temp">28°C</div>
+        <div class="description" id="desc">Ensolarado</div>
+
+        <div class="details-grid">
+            <div class="detail-item">
+                <span>Humidade</span>
+                <p id="humidity">45%</p>
+            </div>
+            <div class="detail-item">
+                <span>Vento</span>
+                <p id="wind">12 km/h</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Atualiza a data dinamicamente
+        const dataAtual = new Date();
+        const opcoes = { weekday: 'long', day: 'numeric', month: 'short' };
+        document.getElementById('date').innerText = dataAtual.toLocaleDateString('pt-BR', opcoes);
+
+        // Objeto com os dados de cada clima (Imagens, Textos e Valores)
+        const dadosClima = {
+            ensolarado: {
+                classe: 'ensolarado',
+                temp: '28°C',
+                desc: 'Ensolarado',
+                img: 'https://img.icons8.com/fluency/180/summer.png',
+                humidity: '45%',
+                wind: '12 km/h'
+            },
+            chuvoso: {
+                classe: 'chuvoso',
+                temp: '17°C',
+                desc: 'Chuva Forte',
+                img: 'https://img.icons8.com/fluency/180/rain.png',
+                humidity: '89%',
+                wind: '24 km/h'
+            },
+            nublado: {
+                classe: 'nublado',
+                temp: '21°C',
+                desc: 'Nublado',
+                img: 'https://img.icons8.com/fluency/180/cloud.png',
+                humidity: '65%',
+                wind: '8 km/h'
+            },
+            neve: {
+                classe: 'neve',
+                temp: '-2°C',
+                desc: 'Nevando',
+                img: 'https://img.icons8.com/fluency/180/snow.png',
+                humidity: '95%',
+                wind: '30 km/h'
+            }
+        };
+
+        // Função que altera o estilo e conteúdo baseado na escolha
+        function mudarClima() {
+            const select = document.getElementById('weather-select');
+            const climaSelecionado = select.value;
+            const dados = dadosClima[climaSelecionado];
+
+            // Limpa as classes antigas do body e adiciona a nova
+            document.body.className = '';
+            document.body.classList.add(dados.classe);
+
+            // Atualiza os textos e imagens na tela
+            document.getElementById('temp').innerText = dados.temp;
+            document.getElementById('desc').innerText = dados.desc;
+            document.getElementById('icon').src = dados.img;
+            document.getElementById('humidity').innerText = dados.humidity;
+            document.getElementById('wind').innerText = dados.wind;
+        }
+
+        // Inicializa com o primeiro clima da lista
+        mudarClima();
+    </script>
+</body>
+</html>
